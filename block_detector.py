@@ -5,7 +5,10 @@ File to detect RGB cubes, draw bounding box, and find coordinates
 import cv2
 import numpy as np
 
-vid = cv2.VideoCapture(0)
+class BlockDetector:
+    """Detect red, green, and blue regions in webcam frames"""
+    def __init__(self, camera_index=0):
+        self.camera = cv2.VideoCapture(0)
 
 while True:
     ret, frame = vid.read()
