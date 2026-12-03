@@ -35,3 +35,15 @@ So far, work for our MVP is on track, and we’re beginning research on our stre
 
 ### Goals for Milestone 2:
 * For Milestone 2 we are on track for what we initially hoped to have done for our MVP. We plan to take these individual parts and incorporate them together. We want to have our robot be able to detect where the blocks are and go to certain blocks given a voice command. 
+
+## Installation
+
+Clone [funrobo_hiwonder](https://github.com/OlinCollege-FunRobo/funrobo_hiwonder) and [funrobo_kinematics](https://github.com/OlinCollege-FunRobo/funrobo_kinematics) into the same parent directory as `robo-arm`.
+
+From inside `robo-arm`, run:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
