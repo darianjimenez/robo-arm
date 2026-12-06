@@ -3,15 +3,15 @@ from depth_anything_3.api import DepthAnything3
 from matplotlib import pyplot as plt
 import numpy as np
 import cv2
+import open3d as o3d
+
+# used to create mask: https://www.geeksforgeeks.org/python/masking-in-python-opencv/
 
 device = torch.device("cuda")
 model = DepthAnything3.from_pretrained("depth-anything/DA3-BASE")
 model = model.to(device=device)
-example_path = "./Depth-Anything-3/assets/examples/SOH"
-images = sorted(glob.glob(os.path.join(example_path, "*.png")))
-# prediction = model.inference(
-#     images,
-# )
+EDGE_TRIM_PIXELS = 3
+MIN_BLOB_AREA = 50
 
 
 def _as_homogeneous44(ext: np.ndarray) -> np.ndarray:
@@ -93,7 +93,42 @@ def predict_3D_position(image):
     if points.shape[0] == 0:
         return None, None
 
-    return points, colors
+    return points, colors, prediction.processed_images[0]
+
+
+def find_red_points(color_map):
+    """
+    Find the biggest red blob in an (H, W, 3) uint8 image.
+    Returns an (H, W) uint8 mask (255 = block) or None.
+    """
+    # linearize array
+    img = np.ascontiguousarray(color_map, dtype=np.uint8)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+
+    # define bounds of red color and find the mask with the color
+    red_low = cv2.inRange(hsv, (0, 120, 70), (10, 255, 255))
+    red_high = cv2.inRange(hsv, (170, 120, 70), (180, 255, 255))
+    mask = cv2.bitwise_or(red_low, red_high)
+
+    # Find all the separate red blobs and keep the biggest
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    # return none if there are no red contours
+    if len(contours) == 0:
+        return None
+
+    # otherwise, get the largest contour
+    biggest = max(contours, key=cv2.contourArea)
+
+    # check if countour is large enough
+    if cv2.contourArea(biggest) < MIN_BLOB_AREA:
+        return None
+
+    # get blob mask
+    block_mask = np.zeros_like(mask)
+    cv2.drawContours(block_mask, [biggest], -1, 255, thickness=cv2.FILLED)
+
+    return block_mask
 
 
 def run_point_cloud():
@@ -101,14 +136,20 @@ def run_point_cloud():
     WINDOW = "Depth Detection"
     cv2.namedWindow(WINDOW)
 
+    # 1. Initialize interactive Matplotlib 3D plot ONCE before the loop
+
     while cap.isOpened():
         success, frame = cap.read()
         if not success:
             break
 
-        point_map, color_map = predict_3D_position(frame)
+        point_map, color_map, processed_image = predict_3D_position(frame)
 
-        cv2.imshow(WINDOW, frame)
+        display = frame
+
+        block_mask = find_red_points(processed_image)
+
+        cv2.imshow(WINDOW, display)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
 
