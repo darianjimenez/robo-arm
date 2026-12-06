@@ -8,10 +8,12 @@ import open3d as o3d
 # used to create mask: https://www.geeksforgeeks.org/python/masking-in-python-opencv/
 
 device = torch.device("cuda")
-model = DepthAnything3.from_pretrained("depth-anything/DA3-BASE")
+model = DepthAnything3.from_pretrained("depth-anything/DA3METRIC-LARGE")
 model = model.to(device=device)
 EDGE_TRIM_PIXELS = 3
 MIN_BLOB_AREA = 50
+SENSOR_WIDTH_MM = 1920 * 0.0027  # GC2083
+FOCAL_MM = 3.42
 
 
 def _as_homogeneous44(ext: np.ndarray) -> np.ndarray:
@@ -80,14 +82,18 @@ def depths_to_world_points_with_colors(
 def predict_3D_position(image):
 
     prediction = model.inference([image])
+    depth = prediction.depth
+    N, H, W = depth.shape
+
+    focal_px = FOCAL_MM * W / SENSOR_WIDTH_MM
+    K = np.array(
+        [[focal_px, 0, W / 2], [0, focal_px, H / 2], [0, 0, 1]], dtype=np.float32
+    )[None]
+    ext = np.eye(4, dtype=np.float32)[None]
+    depth_m = depth * focal_px / 300.0
 
     points, colors = depths_to_world_points_with_colors(
-        prediction.depth,  # depth matrix
-        prediction.intrinsics,  # depth intrinsics
-        prediction.extrinsics,
-        prediction.processed_images,  # image
-        None,  # confidence value
-        0.0,  # confidence threshold
+        depth_m, K, ext, prediction.processed_images, None, 0.0
     )
 
     if points.shape[0] == 0:
@@ -149,7 +155,7 @@ def find_block_center(point_map, block_mask):
     # xs, ys = np.where(mask) != True
     cx, cy = np.median(xs), np.median(ys)
 
-    coordinates = point_map[int(cx * cy)]
+    coordinates = point_map[int(cx * block_mask.shape[0] + cy)]
 
     m = cv2.moments(block_mask)
     center_pixel = (int(m["m10"] / m["m00"]), int(m["m01"] / m["m00"]))
@@ -175,13 +181,8 @@ def find_object(image):
 
     if center_xyz is not None:
         x, y, z = center_xyz
-        x_metric, y_metric, z_metric = (
-            x * (focal_px / 300.0),
-            y * (focal_px / 300.0),
-            z * (focal_px / 300.0),
-        )
 
-        return x_metric, y_metric, z_metric
+        return x, y, z
     # print(f"the center_xyz is {center_pixels}")
 
 
@@ -210,11 +211,7 @@ def run_point_cloud():
 
         if center_xyz is not None:
             x, y, z = center_xyz
-            x_metric, y_metric, z_metric = (
-                x * (focal_px / 300.0),
-                y * (focal_px / 300.0),
-                z * (focal_px / 300.0),
-            )
+
             print(f"Block center: x={x:.3f}  y={y:.3f}  z={z:.3f}")
             # display = block_mask
 
