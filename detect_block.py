@@ -1,5 +1,6 @@
 import glob, os, torch
 from depth_anything_3.api import DepthAnything3
+from matplotlib import pyplot as plt
 import numpy as np
 import cv2
 
@@ -8,9 +9,9 @@ model = DepthAnything3.from_pretrained("depth-anything/DA3-BASE")
 model = model.to(device=device)
 example_path = "./Depth-Anything-3/assets/examples/SOH"
 images = sorted(glob.glob(os.path.join(example_path, "*.png")))
-prediction = model.inference(
-    images,
-)
+# prediction = model.inference(
+#     images,
+# )
 
 
 def _as_homogeneous44(ext: np.ndarray) -> np.ndarray:
@@ -77,25 +78,22 @@ def depths_to_world_points_with_colors(
 
 
 def predict_3D_position(image):
-    prediction = model.inference(
-        image,
-    )
+
+    prediction = model.inference([image])
 
     points, colors = depths_to_world_points_with_colors(
         prediction.depth,  # depth matrix
         prediction.intrinsics,  # depth intrinsics
-        image,  # image
+        prediction.extrinsics,
+        prediction.processed_images,  # image
         None,  # confidence value
         0.0,  # confidence threshold
     )
 
-    N, H, W = prediction.depth.shape
+    if points.shape[0] == 0:
+        return None, None
 
-    if points.shape[0] == N * H * W:
-        point_map = points.reshape(N, H, W, 3)  # XYZ for every pixel
-        color_map = colors.reshape(N, H, W, 3)  # same as pred.processed_images
-
-        return point_map, color_map
+    return points, colors
 
 
 def run_point_cloud():
@@ -108,7 +106,19 @@ def run_point_cloud():
         if not success:
             break
 
-        point_map, _ = predict_3D_position(frame)
+        point_map, color_map = predict_3D_position(frame)
 
-        if point_map != None:
-            # run logic of finding blocking
+        cv2.imshow(WINDOW, frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
+
+
+def main():
+    run_point_cloud()
+
+
+if __name__ == "__main__":
+    main()
