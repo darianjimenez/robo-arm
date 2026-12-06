@@ -161,8 +161,11 @@ def run_point_cloud():
     cap = cv2.VideoCapture(0)
     WINDOW = "Depth Detection"
     cv2.namedWindow(WINDOW)
+    gc2083_w = 1920 * 0.0027
+    focal_mm = 3.42
+    model_input_width = 504
 
-    # 1. Initialize interactive Matplotlib 3D plot ONCE before the loop
+    focal_px = (focal_mm * model_input_width) / gc2083_w
 
     while cap.isOpened():
         success, frame = cap.read()
@@ -180,6 +183,11 @@ def run_point_cloud():
 
         if center_xyz is not None:
             x, y, z = center_xyz
+            x_metric, y_metric, z_metric = (
+                x * (focal_px / 300.0),
+                y * (focal_px / 300.0),
+                z * (focal_px / 300.0),
+            )
             print(f"Block center: x={x:.3f}  y={y:.3f}  z={z:.3f}")
             # display = block_mask
 
