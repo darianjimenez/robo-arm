@@ -157,6 +157,34 @@ def find_block_center(point_map, block_mask):
     return coordinates, center_pixel
 
 
+def find_object(image):
+    # declare  camera values
+    gc2083_w = 1920 * 0.0027
+    focal_mm = 3.42
+    model_input_width = 504
+    focal_px = (focal_mm * model_input_width) / gc2083_w
+
+    # receive point map and processed image
+    point_map, color_map, processed_image = predict_3D_position(image)
+
+    display = np.ascontiguousarray(processed_image, dtype=np.uint8).copy()
+    # display = cv2.cvtColor(display, )
+
+    block_mask = find_red_points(processed_image)
+    center_xyz, center_pixels = find_block_center(point_map, block_mask)
+
+    if center_xyz is not None:
+        x, y, z = center_xyz
+        x_metric, y_metric, z_metric = (
+            x * (focal_px / 300.0),
+            y * (focal_px / 300.0),
+            z * (focal_px / 300.0),
+        )
+
+        return x_metric, y_metric, z_metric
+    # print(f"the center_xyz is {center_pixels}")
+
+
 def run_point_cloud():
     cap = cv2.VideoCapture(0)
     WINDOW = "Depth Detection"
@@ -164,7 +192,6 @@ def run_point_cloud():
     gc2083_w = 1920 * 0.0027
     focal_mm = 3.42
     model_input_width = 504
-
     focal_px = (focal_mm * model_input_width) / gc2083_w
 
     while cap.isOpened():
