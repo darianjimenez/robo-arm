@@ -150,9 +150,11 @@ def find_block_center(point_map, block_mask):
     cx, cy = np.median(xs), np.median(ys)
 
     coordinates = point_map[int(cx * cy)]
-    center_pixels = (int(cx), int(cy))
 
-    return coordinates, center_pixels
+    m = cv2.moments(block_mask)
+    center_pixel = (int(m["m10"] / m["m00"]), int(m["m01"] / m["m00"]))
+
+    return coordinates, center_pixel
 
 
 def run_point_cloud():
@@ -169,41 +171,40 @@ def run_point_cloud():
 
         point_map, color_map, processed_image = predict_3D_position(frame)
 
-        display = frame
+        display = np.ascontiguousarray(processed_image, dtype=np.uint8).copy()
+        # display = cv2.cvtColor(display, )
 
         block_mask = find_red_points(processed_image)
         center_xyz, center_pixels = find_block_center(point_map, block_mask)
-        print(f"the center_xyz is {center_pixels}")
+        # print(f"the center_xyz is {center_pixels}")
 
-        if block_mask is not None:
+        if center_xyz is not None:
+            x, y, z = center_xyz
+            print(f"Block center: x={x:.3f}  y={y:.3f}  z={z:.3f}")
+            # display = block_mask
 
-            if center_xyz is not None:
-                x, y, z = center_xyz
-                print(f"Block center: x={x:.3f}  y={y:.3f}  z={z:.3f}")
-                # display = block_mask
-
-                # Draw a dot on the block and write its 3D position
-                cv2.circle(display, center_pixels, 5, (0, 255, 0), -1)
-                label = f"({x:.2f}, {y:.2f}, {z:.2f})"
-                cv2.putText(
-                    display,
-                    label,
-                    (center_pixels[0], center_pixels[1]),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.5,
-                    (0, 255, 0),
-                    1,
-                )
-            else:
-                cv2.putText(
-                    display,
-                    "No red block found",
-                    (10, 25),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (0, 0, 255),
-                    2,
-                )
+            # Draw a dot on the block and write its 3D position
+            cv2.circle(display, center_pixels, 5, (0, 255, 0), -1)
+            label = f"({x:.2f}, {y:.2f}, {z:.2f})"
+            cv2.putText(
+                display,
+                label,
+                (center_pixels[0], center_pixels[1]),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (0, 255, 0),
+                1,
+            )
+        else:
+            cv2.putText(
+                display,
+                "No red block found",
+                (10, 25),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0, 0, 255),
+                2,
+            )
 
         cv2.imshow(WINDOW, display)
         if cv2.waitKey(1) & 0xFF == ord("q"):
