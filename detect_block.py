@@ -131,6 +131,30 @@ def find_red_points(color_map):
     return block_mask
 
 
+def find_block_center(point_map, block_mask):
+    """
+    Get the 3D center of the block from its points.
+    point_map can be flat (H*W, 3) or a grid (H, W, 3).
+    Returns (center_xyz, center_pixel) or (None, None).
+    """
+    if block_mask is None:
+        return None, None
+
+    print(f"the point_map is {point_map.shape}")
+
+    # print(f"block_mask: {type(block_mask[0][0])}")
+
+    xs, ys = np.where(block_mask > 0)
+    print(f"The pixel coordinates are {(xs, ys)}")
+    # xs, ys = np.where(mask) != True
+    cx, cy = np.median(xs), np.median(ys)
+
+    coordinates = point_map[int(cx * cy)]
+    center_pixels = (int(cx), int(cy))
+
+    return coordinates, center_pixels
+
+
 def run_point_cloud():
     cap = cv2.VideoCapture(0)
     WINDOW = "Depth Detection"
@@ -148,6 +172,38 @@ def run_point_cloud():
         display = frame
 
         block_mask = find_red_points(processed_image)
+        center_xyz, center_pixels = find_block_center(point_map, block_mask)
+        print(f"the center_xyz is {center_pixels}")
+
+        if block_mask is not None:
+
+            if center_xyz is not None:
+                x, y, z = center_xyz
+                print(f"Block center: x={x:.3f}  y={y:.3f}  z={z:.3f}")
+                # display = block_mask
+
+                # Draw a dot on the block and write its 3D position
+                cv2.circle(display, center_pixels, 5, (0, 255, 0), -1)
+                label = f"({x:.2f}, {y:.2f}, {z:.2f})"
+                cv2.putText(
+                    display,
+                    label,
+                    (center_pixels[0], center_pixels[1]),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5,
+                    (0, 255, 0),
+                    1,
+                )
+            else:
+                cv2.putText(
+                    display,
+                    "No red block found",
+                    (10, 25),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (0, 0, 255),
+                    2,
+                )
 
         cv2.imshow(WINDOW, display)
         if cv2.waitKey(1) & 0xFF == ord("q"):
