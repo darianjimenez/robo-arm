@@ -14,6 +14,7 @@ EDGE_TRIM_PIXELS = 3
 MIN_BLOB_AREA = 50
 SENSOR_WIDTH_MM = 1920 * 0.0027  # GC2083
 FOCAL_MM = 3.42
+BLOCK_SIZE_M = 0.0275
 
 
 def _as_homogeneous44(ext: np.ndarray) -> np.ndarray:
@@ -161,6 +162,37 @@ def find_block_center(point_map, block_mask):
     center_pixel = (int(m["m10"] / m["m00"]), int(m["m01"] / m["m00"]))
 
     return coordinates, center_pixel
+
+
+def find_block_center_from_size(block_mask):
+    """Figure out how far an object is using focal length distance formula since we know
+    that the block itself is 2.75 cm.
+    """
+    if block_mask is None:
+        return None, None
+
+    H, W = block_mask.shape
+    focal_px = FOCAL_MM * W / SENSOR_WIDTH_MM
+
+    # find rows where block is in block mask
+    rows, cols = np.nonzero(block_mask)
+    top, bottom = rows.min(), rows.max()
+
+    # measure widths for each row of block mask and find median of block mask
+    front_rows = range(top + (bottom - top) // 3, bottom + 1)
+    widths = [np.ptp(cols[rows == r]) + 1 for r in front_rows if np.any(rows == r)]
+    width_px = float(np.median(widths))
+
+    print(f"the pixel width is {width_px}")
+
+    # used distance formula to find depth
+    z = focal_px * BLOCK_SIZE_M / width_px
+    m = cv2.moments(block_mask)
+    u, v = m["m10"] / m["m00"], m["m01"] / m["m00"]
+    x = (u - W / 2) / focal_px * z
+    y = (v - H / 2) / focal_px * z
+
+    return np.array([x, y, z]), (int(u), int(v))
 
 
 def find_object(image):
