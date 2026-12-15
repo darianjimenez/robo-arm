@@ -3,15 +3,9 @@ import sounddevice as sd
 
 model = whisper.load_model("tiny.en")
 
-def listen_for_color():
-    """
-    Takes in and transcribes voice commands
-    For a given sentence, outputs the color of the block that should be picked up
-    """
-    # Record
-    audio = sd.rec(3 * 16000, samplerate=16000, channels=1)
-    sd.wait()
 
+def transcibe_audio(audio):
+    """Take audio input, transcribes audio, searches for specified color"""
     # Speech to Text
     recording = model.transcribe(audio.flatten(), fp16=False)
     text = recording["text"].lower()
@@ -23,3 +17,15 @@ def listen_for_color():
             return color
 
     return None
+
+
+def listen_for_color():
+    """
+    Takes in and transcribes voice commands
+    For a given sentence, outputs the color of the block that should be picked up
+    """
+    # Record
+    audio = sd.rec(3 * 16000, samplerate=16000, channels=1)
+    sd.wait()
+
+    return transcibe_audio(audio)
