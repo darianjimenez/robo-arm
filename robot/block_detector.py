@@ -5,17 +5,8 @@ File to detect RGB cubes, draw bounding box, and find coordinates
 import cv2
 import numpy as np
 
-def detect_block(color):
-    camera = cv2.VideoCapture(0)
 
-    for _ in range(30): # Let camera exposure adjust
-        camera.read()
-    ret, frame = camera.read()
-    camera.release()
-
-    if not ret:
-        return None
-
+def find_coordinates(color, frame):
     # Get RGB values
     b = frame[:, :, 0]
     g = frame[:, :, 1]
@@ -23,9 +14,9 @@ def detect_block(color):
 
     # Find RGB pixels
     colors = {
-        "red":   (r > g * 1.2) & (r > b * 1.2),
+        "red": (r > g * 1.2) & (r > b * 1.2),
         "green": (g > r * 1.2) & (g > b * 1.2),
-        "blue":  (b > r * 1.2) & (b > g * 1.2),
+        "blue": (b > r * 1.2) & (b > g * 1.2),
     }
 
     contours, _ = cv2.findContours(
@@ -47,10 +38,29 @@ def detect_block(color):
     cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
     cv2.circle(frame, (cx, cy), 5, (0, 255, 0), -1)
 
-    cv2.imwrite("detected_block.png", frame)
-    cv2.imwrite("mask.png", np.uint8(colors[color]) * 255)
+    # cv2.imwrite("detected_block.png", frame)
+    # cv2.imwrite("mask.png", np.uint8(colors[color]) * 255)
 
     return cx, cy
+
+
+def detect_block(color):
+    camera = cv2.VideoCapture(0)
+
+    for _ in range(30):  # Let camera exposure adjust
+        camera.read()
+    ret, frame = camera.read()
+    camera.release()
+
+    if not ret:
+        return None
+
+    cx, cy = find_coordinates(color, frame)
+
+    cv2.circle(frame, (cx, cy), 5, (0, 255, 0), -1)
+
+    return cx, cy
+
 
 if __name__ == "__main__":
     color = input("Enter a color: ").lower()

@@ -12,22 +12,21 @@ EXPECTED = {
     "blue": (390, 400),
 }
 
+AUDIO_FILES = {
+    "blue": "testing_data/audio/blue_block.m4a",
+    "red": "testing_data/audio/red_block.m4a",
+    "green": "testing_data/audio/green_block.m4a",
+    None: "testing_data/audio/no_block.m4a",
+}
 
-def test_voice_command():
-    blue_audio, _ = librosa.load("testing_data/audio/blue_block.m4a")
-    red_audio, _ = librosa.load("testing_data/audio/red_block.m4a")
-    green_audio, _ = librosa.load("testing_data/audio/green_block.m4a")
-    no_block, _ = librosa.load("testing_data/audio/no_block.m4a")
 
-    blue_audio = blue_audio.astype(np.float32)
-    red_audio = red_audio.astype(np.float32)
-    green_audio = green_audio.astype(np.float32)
-    no_block = no_block.astype(np.float32)
+@pytest.mark.parametrize("color", ["red", "green", "blue", None])
+def test_voice_command(color):
+    audio, _ = librosa.load(AUDIO_FILES[color], sr=16000)
 
-    assert voice_command.transcibe_audio(blue_audio) == "blue"
-    assert voice_command.transcibe_audio(red_audio) == "red"
-    assert voice_command.transcibe_audio(green_audio) == "green"
-    assert voice_command.transcibe_audio(no_block) is None
+    audio = audio.astype(np.float32)
+
+    assert voice_command.transcibe_audio(audio) == color
 
 
 def test_no_colors():
@@ -48,5 +47,14 @@ def test_find_center(color):
     assert cy == pytest.approx(exp_y, abs=15)
 
 
-def test_homography():
-    pass
+@pytest.mark.parametrize(
+    "pixel, expected", list(zip(table_map.PIXELS, table_map.TABLE))
+)
+def test_homography_calibration_points(pixel, expected):
+    H = table_map.load_homography()
+
+    forward, side = table_map.pixel_to_table(H, pixel)
+
+    # within 1.5 cm of the measured position
+    assert forward == pytest.approx(float(expected[0]), abs=1.5)
+    assert side == pytest.approx(float(expected[1]), abs=1.5)
