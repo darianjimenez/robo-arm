@@ -4,6 +4,13 @@ import robot.table_map as table_map
 import numpy as np
 import librosa
 import cv2
+import pytest
+
+EXPECTED = {
+    "red": (400, 300),
+    "green": (260, 320),
+    "blue": (390, 400),
+}
 
 
 def test_voice_command():
@@ -29,13 +36,16 @@ def test_no_colors():
     assert block_detector.find_coordinates("blue", frame) is None
 
 
-def test_find_center():
+@pytest.mark.parametrize("color", ["red", "green", "blue"])
+def test_find_center(color):
     frame = cv2.imread("testing_data/images/blocks_test.jpeg")
 
     # get centers for red, green, and blue block
-    red_x, red_y = block_detector.find_coordinates("red", frame)
-    green_x, green_y = block_detector.find_coordinates("green", frame)
-    blue_x, blue_y = block_detector.find_coordinates("blue", frame)
+    cx, cy = block_detector.find_coordinates(color, frame)
+
+    exp_x, exp_y = EXPECTED[color]
+    assert cx == pytest.approx(exp_x, abs=15)
+    assert cy == pytest.approx(exp_y, abs=15)
 
 
 def test_homography():
