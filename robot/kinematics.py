@@ -5,15 +5,10 @@ SHOULDER_HEIGHT = 12.9
 UPPER_ARM_LENGTH = 9.9
 FOREARM_LENGTH = 9.5
 TOOL_LENGTH = 16
-ELBOW_OFFSET = 7 # Account for elbow being a bit offset when arm is set to straight
+ELBOW_OFFSET = 7  # Account for elbow being a bit offset when arm is set to straight
 
-JOINT_LIMITS = [
-    (-120, 120),
-    (-120, 120),
-    (-120, 120),
-    (-120, 120),
-    (-120, 120)
-]
+JOINT_LIMITS = [(-120, 120), (-120, 120), (-120, 120), (-120, 120), (-120, 120)]
+
 
 def forward_kinematics(joints):
     """
@@ -28,9 +23,11 @@ def forward_kinematics(joints):
     height = SHOULDER_HEIGHT
 
     # Add the horizontal and vertical distance of each segment
-    for length, angle in [(UPPER_ARM_LENGTH, shoulder_angle),
-                          (FOREARM_LENGTH, forearm_angle),
-                          (TOOL_LENGTH, tool_angle)]:
+    for length, angle in [
+        (UPPER_ARM_LENGTH, shoulder_angle),
+        (FOREARM_LENGTH, forearm_angle),
+        (TOOL_LENGTH, tool_angle),
+    ]:
         angle = math.radians(angle)
         reach += length * math.sin(angle)
         height += length * math.cos(angle)
@@ -41,7 +38,7 @@ def forward_kinematics(joints):
     left = reach * math.sin(yaw)
 
     # Return final position
-    return forward, left, height, tool_angle - 90 # Subtract 90 to convert pitch
+    return forward, left, height, tool_angle - 90  # Subtract 90 to convert pitch
 
 
 def inverse_kinematics(forward, left, height):
@@ -52,14 +49,14 @@ def inverse_kinematics(forward, left, height):
     j1 = math.degrees(math.atan2(left, forward))
     distance = math.hypot(forward, left)
 
-    for pitch in range(90, -1, -1): # Find steepest reachable gripper pitch
+    for pitch in range(90, -1, -1):  # Find steepest reachable gripper pitch
         tool_angle = math.radians(90 + pitch)
 
         # Calculate the required wrist position
         wrist_x = distance - TOOL_LENGTH * math.sin(tool_angle)
         wrist_y = height - TOOL_LENGTH * math.cos(tool_angle) - SHOULDER_HEIGHT
 
-        distance_s_to_w = math.hypot(wrist_x, wrist_y) # Dist from shoulder to wrist
+        distance_s_to_w = math.hypot(wrist_x, wrist_y)  # Dist from shoulder to wrist
 
         min_reach = abs(UPPER_ARM_LENGTH - FOREARM_LENGTH)
         max_reach = UPPER_ARM_LENGTH + FOREARM_LENGTH
@@ -68,7 +65,7 @@ def inverse_kinematics(forward, left, height):
             continue
 
         # Calculate elbow and shoulder angles w/ law of cosines
-            # c^2 = a^2 + b^2 - 2abcos(C)
+        # c^2 = a^2 + b^2 - 2abcos(C)
         # Solving for elbow bend
         elbow_bend = math.pi - math.acos(
             (UPPER_ARM_LENGTH**2 + FOREARM_LENGTH**2 - distance_s_to_w**2)

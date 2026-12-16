@@ -16,7 +16,13 @@ GRIPPER_CLOSED = -15
 
 
 def read_joint_values():
-    """Read servo positions and convert to degrees"""
+    """Read servo positions and convert to degrees
+
+    Arguments:
+
+    Returns:
+        angles: list of current servos angles
+    """
     angles = []
 
     # Read servos in reverse order to match joint order
@@ -27,7 +33,14 @@ def read_joint_values():
 
 
 def move_to(target):
-    """Move the arm to needed joint angles"""
+    """Move the arm to needed joint angles. This function will take in the target joint values
+    and move the servos to the target position.
+
+    Arguments:
+        target: list of joint angles of each servo
+    Returns:
+        None:
+    """
     start = read_joint_values()
 
     # Calculate movement duration (s)
@@ -43,16 +56,32 @@ def move_to(target):
         setServoPulse(servo_id, pulse, int(duration * 1000))
     time.sleep(duration + 0.5)  # Wait for the arm to stop moving
 
+
 def check_grasp():
-    """Check if the gripper is holding a block"""
+    """Check if the gripper is holding a block
+
+    Arguments:
+        None
+
+    Returns:
+        boolean: true/false statement about gripper open/closed position
+    """
     gripper = read_joint_values()[-1]
     print("Gripper angle:", gripper)
     if gripper < GRIPPER_CLOSED - 6:
         return True
     return False
 
+
 def get_block_angle(H, contour):
-    """Calculate block orientation"""
+    """Calculate block orientation. This function will calculate the angle of the block.
+
+    Arguments:
+        H: homography matrix
+        contour: boundary of points for a block
+    Returns:
+        angle: angle in degrees of a block
+    """
     points = cv2.perspectiveTransform(contour.astype("float32"), H)
 
     # Find rotated bounding box
@@ -63,12 +92,17 @@ def get_block_angle(H, contour):
 
     return angle
 
+
 def main():
     """Find a block and pick it up"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--color")
     parser.add_argument("--home", action="store_true")
-    parser.add_argument("--position", choices=["closest", "farthest", "left", "right"], default="closest")
+    parser.add_argument(
+        "--position",
+        choices=["closest", "farthest", "left", "right"],
+        default="closest",
+    )
     args = parser.parse_args()
 
     # Move to starting position
@@ -114,7 +148,7 @@ def main():
             print("Block is out of reach")
             return
 
-        gripper_rotation = angle - grasp[0] # Account for base rotating
+        gripper_rotation = angle - grasp[0]  # Account for base rotating
         gripper_rotation = (gripper_rotation + 45) % 90 - 45
         grasp[4] = -gripper_rotation
         print("Grasp: ", grasp)

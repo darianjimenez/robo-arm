@@ -6,6 +6,7 @@ from silero_vad import load_silero_vad, get_speech_timestamps
 model = whisper.load_model("tiny.en")
 # vad_model = load_silero_vad()
 
+
 def transcibe_audio(audio):
     """Take audio input, transcribes audio, searches for specified color"""
     # Speech to Text
@@ -56,6 +57,12 @@ def listen_for_command():
     """
     Takes in and transcribes voice commands
     For a given sentence, outputs the color of the block that should be picked up
+
+    Arguments:
+        None
+
+    Returns:
+        transcribe_audio(audio): string of transcribed user command
     """
     # Record
     audio = sd.rec(4 * 16000, samplerate=16000, channels=1)

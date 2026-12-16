@@ -7,6 +7,18 @@ import numpy as np
 
 
 def find_coordinates(color, frame):
+    """
+    Function to find centers coordinates of each blocks with a specific target color (red, blue, green) jin a given frame.
+
+    Creates contour of each blob that has a red target color and finds the center x and y positions.
+
+    Arguments:
+        color: string representing a color (red,green,blue)
+        frame: frame of video stream
+
+    Returns:
+        blocks: 2D list, where each index is a block of target color -- and contains its properties (center x,y, and contour)
+    """
     # Get RGB values
     b = frame[:, :, 0]
     g = frame[:, :, 1]
@@ -53,6 +65,16 @@ def find_coordinates(color, frame):
 
 
 def detect_block(color):
+    """
+    Function that detects the block from live camera feed based on a specified target color. This function
+    will return 2D list of, where each index is a block of target color -- and contains its properties (center x,y, and contour)
+
+    Argument:
+        color: target color as a string
+
+    Returns:
+        None
+    """
     camera = cv2.VideoCapture(0)
 
     for _ in range(30):  # Let camera exposure adjust
