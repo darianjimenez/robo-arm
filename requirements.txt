@@ -1,2 +1,0 @@
--e ../funrobo_hiwonder
--e ../funrobo_kinematics
