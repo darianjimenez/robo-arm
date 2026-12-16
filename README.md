@@ -6,15 +6,33 @@ For our final project, we designed an NLP-based robotic block picker solution th
 ## Here is our Website for More Information:
 https://sites.google.com/view/comprobo/
 
-## Installation
-This code is all made to run on a HiWonder 5-DOF Mobile Manipulator
+## Running
+This code is made to run on a HiWonder 5-DOF Mobile Manipulator through SSH. The code in 'laptop' runs on a computer with a microphone and the code in 'robot' runs on the HiWonder robot. 
 
-Clone [funrobo_hiwonder](https://github.com/OlinCollege-FunRobo/funrobo_hiwonder) and [funrobo_kinematics](https://github.com/OlinCollege-FunRobo/funrobo_kinematics) into the same parent directory as `robo-arm`.
+To run, clone this repo onto both the laptop and the HiWonder RasPi
+Gain SSH access into the robot by running `ssh pi@ipaddress`
 
-From inside `robo-arm`, run:
+From inside `robo-arm` on your laptop, run:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install openai-whisper sounddevice
 ```
+
+To set up the robot, follow the instructions on the [funrobo hiwonder repository](https://github.com/OlinCollege-FunRobo/funrobo_hiwonder)
+
+Once you run `conda activate funrobo_hw` on the RasPi, you can run the following command to install necessary libraries on the robot:
+
+```bash
+pip install numpy opencv-python
+```
+
+Now on your laptop from inside `robo-arm` run:
+
+```bash
+cd laptop
+python main.py
+```
+
+Now you can give the robot commands!
