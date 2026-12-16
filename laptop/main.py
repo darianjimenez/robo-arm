@@ -1,19 +1,20 @@
 import subprocess
-from voice_command import listen_for_color
+from voice_command import listen_for_command
 
-ROBOT = "pi@matilda"
+ROBOT = "pi@192.168.16.210"
 ROBOT_PATH = "~/funrobo_ws/robo-arm/robot"
 PYTHON_PATH = "/home/pi/miniforge3/envs/funrobo_hw/bin/python"
 
 def main():
     while True:
         print("Listening...")
-        color = listen_for_color()
+        color, position = listen_for_command()
         if color is None:
             continue
-        print("Requested color:", color)
+        print("Requested color: ", color)
+        print("Requested position: ", position)
 
-        command = f"cd {ROBOT_PATH} && {PYTHON_PATH} pick_block.py --color {color}"
+        command = f"cd {ROBOT_PATH} && {PYTHON_PATH} pick_block.py --color {color} --position {position}"
         subprocess.run(["ssh", ROBOT, command], check=True)
 
 

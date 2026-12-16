@@ -4,8 +4,8 @@ import math
 SHOULDER_HEIGHT = 12.9
 UPPER_ARM_LENGTH = 9.9
 FOREARM_LENGTH = 9.5
-TOOL_LENGTH = 16.0
-ELBOW_OFFSET = 5 # Account for elbow being a bit offset when arm is set to straight
+TOOL_LENGTH = 16
+ELBOW_OFFSET = 7 # Account for elbow being a bit offset when arm is set to straight
 
 JOINT_LIMITS = [
     (-120, 120),
@@ -88,8 +88,7 @@ def inverse_kinematics(forward, left, height):
         j2 = -math.degrees(shoulder_angle)
         j3 = math.degrees(elbow_bend) - ELBOW_OFFSET
         j4 = math.degrees(forearm_angle - tool_angle)
-        # TODO: Implement wrist roll adjustment for offset blocks?
-        joints = [j1, j2, j3, j4, 0] # wrist roll always = 0
+        joints = [j1, j2, j3, j4, 0]
 
         # Check joints are within limits before returning solution
         if all(lo <= j <= hi for j, (lo, hi) in zip(joints, JOINT_LIMITS)):
