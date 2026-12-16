@@ -7,7 +7,7 @@ For our final project, we designed an NLP-based robotic block picker solution th
 https://sites.google.com/view/comprobo/
 
 ## Running
-This code is made to run on a HiWonder 5-DOF Mobile Manipulator through SSH. The code in 'laptop' runs on a computer with a microphone and the code in 'robot' runs on the HiWonder robot. 
+This code is made to run on a HiWonder 5-DOF Mobile Manipulator through SSH. The code in `laptop` runs on a computer with a microphone and the code in `robot` runs on the HiWonder robot. 
 
 To run, clone this repo onto both the laptop and the HiWonder RasPi
 Gain SSH access into the robot by running `ssh pi@ipaddress`
